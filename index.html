@@ -1,113 +1,2478 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>三角洲行动 · 听声辨位调试助手</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          bg:        '#1a1d23',
+          surface:   '#252a33',
+          'surface-2': '#2e3440',
+          military:  '#4a7c59',
+          'military-dark': '#3a6349',
+          tactical:  '#e8a33d',
+          'tactical-dark': '#c98a2d',
+          tech:      '#3b82f6',
+          'tech-dark': '#2563eb',
+          text:      '#e5e7eb',
+          'text-muted': '#9ca3af',
+          border:    '#374151',
+          danger:    '#ef4444',
+          success:   '#22c55e',
+        },
+        fontFamily: {
+          display: ['Orbitron', 'sans-serif'],
+          body: ['"Noto Sans SC"', 'sans-serif'],
+        },
+        animation: {
+          'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          'radar-sweep': 'radarSweep 4s linear infinite',
+          'scan-line': 'scanLine 2s linear infinite',
+        },
+        keyframes: {
+          radarSweep: {
+            '0%': { transform: 'rotate(0deg)' },
+            '100%': { transform: 'rotate(360deg)' },
+          },
+          scanLine: {
+            '0%': { top: '0%' },
+            '100%': { top: '100%' },
+          },
+        }
+      }
+    }
+  };
+</script>
 <style>
-  :root{
-    --bg-0:#0a0e1a;
-    --bg-1:#101729;
-    --primary:#00e5ff;
-    --primary-2:#0099ff;
-    --accent:#ffb300;
-    --danger:#ff4d6d;
-    --ok:#00e676;
-    --text:#e6f1ff;
-    --muted:#8aa0bd;
+  *, *::before, *::after { box-sizing: border-box; }
+  img, video { max-width: 100%; height: auto; display: block; }
+  body { overflow-wrap: break-word; }
+
+  body {
+    background: #1a1d23;
+    color: #e5e7eb;
+    font-family: "Noto Sans SC", sans-serif;
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse at top, rgba(74, 124, 89, 0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(59, 130, 246, 0.06) 0%, transparent 50%);
   }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-    color:var(--text);
-    background:
-      radial-gradient(1000px 600px at 10% -10%,rgba(0,229,255,.12),transparent 60%),
-      radial-gradient(900px 500px at 110% 10%,rgba(0,153,255,.10),transparent 55%),
-      linear-gradient(180deg,#070b16 0%,#0a0f1f 50%,#070b16 100%);
-    min-height:100vh;
-    display:flex;align-items:center;justify-content:center;
-    padding:40px 20px;
+
+  /* 军事风格斜角装饰 */
+  .clip-tactical {
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
   }
-  .wrap{max-width:680px;width:100%}
-  .card{
-    background:rgba(20,30,55,.75);
-    border:1px solid rgba(255,255,255,.06);
-    border-radius:20px;
-    padding:40px 32px;
-    backdrop-filter:blur(8px);
-    box-shadow:0 10px 40px rgba(0,0,0,.35);
-    text-align:center;
+  .clip-tactical-sm {
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
   }
-  .logo{
-    width:72px;height:72px;border-radius:18px;margin:0 auto 20px;
-    display:grid;place-items:center;
-    background:linear-gradient(135deg,var(--primary),var(--primary-2));
-    box-shadow:0 0 40px rgba(0,229,255,.4);
+
+  /* 扫描线效果 */
+  .scan-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    opacity: 0.3;
   }
-  .logo svg{width:36px;height:36px;color:#001018}
-  h1{font-size:24px;font-weight:800;margin-bottom:6px;letter-spacing:1px}
-  .sub{font-size:13px;color:var(--muted);margin-bottom:28px;line-height:1.7}
-  .btn{
-    display:inline-flex;align-items:center;gap:10px;
-    padding:16px 36px;border-radius:14px;border:none;cursor:pointer;
-    font-size:15px;font-weight:700;color:#001018;
-    background:linear-gradient(135deg,var(--primary),var(--primary-2));
-    box-shadow:0 6px 28px rgba(0,229,255,.35);
-    text-decoration:none;
-    transition:all .2s;
+  .scan-overlay::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(74, 124, 89, 0.6), transparent);
+    animation: scanLine 3s linear infinite;
   }
-  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 36px rgba(0,229,255,.5)}
-  .features{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:28px 0;text-align:left}
-  .feat{
-    padding:14px 16px;border-radius:12px;
-    background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.12);
-    font-size:13px;line-height:1.6;
+
+  /* 自定义滑块 */
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    background: #374151;
+    border-radius: 3px;
+    outline: none;
   }
-  .feat b{color:var(--primary);display:block;margin-bottom:2px;font-size:12px}
-  .feat span{color:var(--muted);font-size:12px}
-  .footer{margin-top:24px;font-size:11px;color:var(--muted)}
-  .arrow{font-size:20px}
-  @media(max-width:600px){
-    .features{grid-template-columns:1fr}
-    .card{padding:30px 20px}
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #e8a33d;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #1a1d23;
+    box-shadow: 0 0 10px rgba(232, 163, 61, 0.5);
+    transition: all 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+    box-shadow: 0 0 16px rgba(232, 163, 61, 0.8);
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    background: #e8a33d;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid #1a1d23;
+  }
+
+  /* Tab 激活指示条 */
+  .tab-active {
+    position: relative;
+  }
+  .tab-active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 16px; right: 16px;
+    height: 3px;
+    background: linear-gradient(90deg, #4a7c59, #e8a33d);
+    border-radius: 2px;
+  }
+
+  /* 雷达图 */
+  .radar-container {
+    position: relative;
+    width: 320px;
+    height: 320px;
+    margin: 0 auto;
+  }
+  .radar-ring {
+    position: absolute;
+    border: 1px solid rgba(74, 124, 89, 0.3);
+    border-radius: 50%;
+  }
+  .radar-sweep-line {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 50%;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(74, 124, 89, 0.8), transparent);
+    transform-origin: left center;
+    animation: radarSweep 4s linear infinite;
+  }
+  .radar-dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #e8a33d;
+    box-shadow: 0 0 12px #e8a33d, 0 0 24px rgba(232, 163, 61, 0.5);
+    transform: translate(-50%, -50%);
+    transition: all 0.3s;
+  }
+  .radar-dir-btn {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: rgba(37, 42, 51, 0.9);
+    border: 2px solid #374151;
+    color: #9ca3af;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+  .radar-dir-btn:hover {
+    border-color: #4a7c59;
+    color: #e5e7eb;
+    background: rgba(74, 124, 89, 0.2);
+  }
+  .radar-dir-btn:active {
+    transform: translate(-50%, -50%) scale(0.92);
+  }
+  .radar-dir-btn.correct {
+    border-color: #22c55e;
+    background: rgba(34, 197, 94, 0.2);
+    color: #22c55e;
+  }
+  .radar-dir-btn.wrong {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.2);
+    color: #ef4444;
+  }
+
+  /* 按钮通用样式 */
+  .btn-primary {
+    background: linear-gradient(135deg, #4a7c59, #3a6349);
+    color: white;
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #5a8c69, #4a7359);
+    box-shadow: 0 4px 20px rgba(74, 124, 89, 0.4);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+  .btn-tactical {
+    background: linear-gradient(135deg, #e8a33d, #c98a2d);
+    color: #1a1d23;
+    font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.2);
+    transition: all 0.2s;
+  }
+  .btn-tactical:hover {
+    box-shadow: 0 4px 20px rgba(232, 163, 61, 0.5);
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: #9ca3af;
+    border: 1px solid #374151;
+    transition: all 0.2s;
+  }
+  .btn-ghost:hover {
+    border-color: #4a7c59;
+    color: #e5e7eb;
+    background: rgba(74, 124, 89, 0.1);
+  }
+
+  /* 进度条 */
+  .progress-bar {
+    height: 4px;
+    background: #374151;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #4a7c59, #e8a33d);
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* 设备卡片 */
+  .device-card {
+    cursor: pointer;
+    transition: all 0.25s;
+    border: 2px solid #374151;
+    background: #252a33;
+  }
+  .device-card:hover {
+    border-color: #4a7c59;
+    transform: translateY(-2px);
+  }
+  .device-card.selected {
+    border-color: #e8a33d;
+    background: rgba(232, 163, 61, 0.08);
+    box-shadow: 0 0 20px rgba(232, 163, 61, 0.15);
+  }
+
+  /* EQ 频段条 */
+  .eq-band {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .eq-bar-container {
+    width: 32px;
+    height: 120px;
+    background: #1a1d23;
+    border: 1px solid #374151;
+    border-radius: 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  .eq-bar-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, #4a7c59, #e8a33d);
+    transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .eq-bar-fill.cut {
+    background: linear-gradient(to top, #ef4444, #f97316);
+  }
+
+  /* 加载动画 */
+  .loader-ring {
+    width: 48px;
+    height: 48px;
+    border: 3px solid #374151;
+    border-top-color: #e8a33d;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* 淡入动画 */
+  .fade-in {
+    animation: fadeIn 0.4s ease-out;
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 波形可视化 */
+  .waveform-canvas {
+    width: 100%;
+    height: 60px;
+    background: #1a1d23;
+    border-radius: 6px;
+    border: 1px solid #374151;
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: #1a1d23; }
+  ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #4a7c59; }
+
+  /* 响应式 */
+  @media (max-width: 1024px) {
+    .main-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .sidebar-right {
+      order: -1;
+    }
+  }
+  @media (max-width: 640px) {
+    .radar-container {
+      width: 280px;
+      height: 280px;
+    }
+    .radar-dir-btn {
+      width: 48px;
+      height: 48px;
+      font-size: 11px;
+    }
   }
 </style>
 </head>
-<body>
-<div class="wrap">
-  <div class="card">
-    <div class="logo">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 18v-6a9 9 0 0118 0v6"/>
-        <path d="M21 19a2 2 0 01-2 2h-1v-7h3v5zM3 19a2 2 0 002 2h1v-7H3v5z"/>
-        <path d="M12 8v4"/><path d="M9 14l3-2"/><path d="M12 12l3 2"/>
-      </svg>
-    </div>
+<body class="font-body">
 
-    <h1>三角洲行动<br>听声辨位调试助手</h1>
-    <p class="sub">
-      专为三角洲行动玩家打造的听觉参数校准工具<br>
-      5 大测试 → 专属方案 → 一键复制
-    </p>
-
-    <!-- ✅ 双重兜底：href + onclick -->
-    <a class="btn"
-       href="三角洲行动_听声辨位调试助手.html"
-       onclick="event.preventDefault();window.location.href=encodeURI('./三角洲行动_听声辨位调试助手.html');">
-      🎧 立即开始测试 <span class="arrow">→</span>
-    </a>
-
-    <div class="features">
-      <div class="feat"><b>🎧 耳机适配</b><span>入耳式 / 电竞头戴 / 办公耳机</span></div>
-      <div class="feat"><b>🧭 8 方位测试</b><span>前后左右 + 四个斜向</span></div>
-      <div class="feat"><b>🎚️ 频段扫频</b><span>80Hz → 10kHz 五段测试</span></div>
-      <div class="feat"><b>💥 枪声耐受</b><span>手枪/步枪/狙击/爆炸模拟</span></div>
-    </div>
-
-    <div class="footer">
-      MIT License · 纯前端单文件 · 无隐私收集 · 浏览器打开即用
+<!-- 顶部标题栏 -->
+<header class="relative border-b border-border bg-surface/50 backdrop-blur-sm">
+  <div class="scan-overlay"></div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 relative z-10">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <!-- 战术徽章 -->
+        <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-military to-military-dark flex items-center justify-center clip-tactical-sm">
+          <svg class="w-7 h-7 text-tactical" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-display font-black text-2xl sm:text-3xl tracking-wider">
+            <span class="text-tactical">DELTA</span>
+            <span class="text-text"> FORCE</span>
+          </h1>
+          <p class="text-text-muted text-sm mt-0.5">听声辨位调试助手 · Audio Positioning Calibrator</p>
+        </div>
+      </div>
+      <!-- 总进度 -->
+      <div class="flex items-center gap-3 sm:gap-4">
+        <div class="text-right">
+          <div class="text-xs text-text-muted">测试进度</div>
+          <div class="font-display font-bold text-tactical text-lg"><span id="totalProgress">0</span>%</div>
+        </div>
+        <div class="w-32 sm:w-40 progress-bar">
+          <div id="totalProgressBar" class="progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
     </div>
   </div>
-</div>
+</header>
+
+<!-- 主体内容 -->
+<main class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+  <div class="main-grid grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-6">
+
+    <!-- 左侧：测试主区域 -->
+    <div class="space-y-4">
+      <!-- Tab 导航 -->
+      <nav class="bg-surface rounded-xl border border-border overflow-hidden clip-tactical-sm">
+        <div class="flex overflow-x-auto">
+          <button data-tab="balance" class="tab-btn tab-active flex-1 min-w-[120px] px-3 py-3 text-center text-sm font-medium transition-colors whitespace-nowrap border-b-2 border-transparent hover:bg-surface-2/50">
+            <div class="flex flex-col items-center gap-1">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+              </svg>
+              <span class="text-xs">声道平衡</span>
+            </div>
+          </button>
+          <button data-tab="direction" class="tab-btn flex-1 min-w-[120px] px-3 py-3 text-center text-sm font-medium text-text-muted transition-colors whitespace-nowrap border-b-2 border-transparent hover:bg-surface-2/50">
+            <div class="flex flex-col items-center gap-1">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="text-xs">8方位测试</span>
+            </div>
+          </button>
+          <button data-tab="distance" class="tab-btn flex-1 min-w-[120px] px-3 py-3 text-center text-sm font-medium text-text-muted transition-colors whitespace-nowrap border-b-2 border-transparent hover:bg-surface-2/50">
+            <div class="flex flex-col items-center gap-1">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+              </svg>
+              <span class="text-xs">距离感知</span>
+            </div>
+          </button>
+          <button data-tab="frequency" class="tab-btn flex-1 min-w-[120px] px-3 py-3 text-center text-sm font-medium text-text-muted transition-colors whitespace-nowrap border-b-2 border-transparent hover:bg-surface-2/50">
+            <div class="flex flex-col items-center gap-1">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+              </svg>
+              <span class="text-xs">频段敏感</span>
+            </div>
+          </button>
+          <button data-tab="tolerance" class="tab-btn flex-1 min-w-[120px] px-3 py-3 text-center text-sm font-medium text-text-muted transition-colors whitespace-nowrap border-b-2 border-transparent hover:bg-surface-2/50">
+            <div class="flex flex-col items-center gap-1">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+              </svg>
+              <span class="text-xs">枪声耐受</span>
+            </div>
+          </button>
+        </div>
+      </nav>
+
+      <!-- 测试内容区 -->
+      <div class="bg-surface rounded-xl border border-border p-6 min-h-[500px] relative clip-tactical">
+        <div class="scan-overlay"></div>
+
+        <!-- Tab1: 左右声道平衡 -->
+        <div id="tab-balance" class="tab-content fade-in">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h2 class="font-display font-bold text-xl text-text">左右声道平衡测试</h2>
+              <p class="text-text-muted text-sm mt-1">调整滑块直到感觉声音位于正中央</p>
+            </div>
+            <span class="px-3 py-1 bg-military/20 text-military text-xs font-medium rounded-full border border-military/30">测试 1/5</span>
+          </div>
+
+          <div class="space-y-8">
+            <!-- 左右声道可视化 -->
+            <div class="flex items-center gap-4">
+              <div class="flex-1 text-center">
+                <div class="text-text-muted text-sm mb-2">左声道 L</div>
+                <canvas id="balanceL" class="waveform-canvas" height="60"></canvas>
+              </div>
+              <div class="text-tactical font-display font-bold text-2xl px-2">
+                <span id="balanceValue">0</span>
+              </div>
+              <div class="flex-1 text-center">
+                <div class="text-text-muted text-sm mb-2">右声道 R</div>
+                <canvas id="balanceR" class="waveform-canvas" height="60"></canvas>
+              </div>
+            </div>
+
+            <!-- 平衡滑块 -->
+            <div class="space-y-3">
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">左</span>
+                <span class="text-tactical font-medium">居中偏移: <span id="balanceOffset">0</span>%</span>
+                <span class="text-text-muted">右</span>
+              </div>
+              <input type="range" id="balanceSlider" min="-50" max="50" value="0" class="w-full">
+              <div class="flex justify-between text-xs text-text-muted">
+                <span>-50%</span>
+                <span>0</span>
+                <span>+50%</span>
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="flex flex-wrap gap-3 justify-center pt-4">
+              <button id="balancePlayBtn" class="btn-primary px-6 py-3 rounded-lg font-medium clip-tactical-sm">
+                <span class="flex items-center gap-2">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                  播放测试音
+                </span>
+              </button>
+              <button id="balanceConfirmBtn" class="btn-tactical px-6 py-3 rounded-lg clip-tactical-sm">
+                确认并继续
+              </button>
+            </div>
+
+            <div class="bg-surface-2/50 rounded-lg p-4 border border-border">
+              <div class="flex items-start gap-3">
+                <svg class="w-5 h-5 text-tech mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <div class="text-sm text-text-muted">
+                  <p class="text-text font-medium mb-1">测试说明</p>
+                  <p>播放白噪音测试音，缓慢调整滑块直到声音听起来从正前方传来。这将校准你的左右声道平衡偏移值。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab2: 8方位判断 -->
+        <div id="tab-direction" class="tab-content hidden">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h2 class="font-display font-bold text-xl text-text">8 方位判断测试</h2>
+              <p class="text-text-muted text-sm mt-1">听音辨位，点击声音来源方向</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-text-muted text-sm">第 <span id="dirCurrent" class="text-tactical font-bold">1</span>/10 题</span>
+              <span class="px-3 py-1 bg-military/20 text-military text-xs font-medium rounded-full border border-military/30">测试 2/5</span>
+            </div>
+          </div>
+
+          <div class="flex flex-col lg:flex-row items-center gap-8">
+            <!-- 雷达图 -->
+            <div class="radar-container">
+              <!-- 雷达环 -->
+              <div class="radar-ring" style="inset: 0;"></div>
+              <div class="radar-ring" style="inset: 25%;"></div>
+              <div class="radar-ring" style="inset: 45%;"></div>
+              <!-- 十字线 -->
+              <div class="absolute left-1/2 top-0 bottom-0 w-px bg-military/20"></div>
+              <div class="absolute top-1/2 left-0 right-0 h-px bg-military/20"></div>
+              <!-- 对角线 -->
+              <div class="absolute inset-0" style="background: linear-gradient(45deg, transparent 49.5%, rgba(74,124,89,0.15) 49.5%, rgba(74,124,89,0.15) 50.5%, transparent 50.5%);"></div>
+              <div class="absolute inset-0" style="background: linear-gradient(-45deg, transparent 49.5%, rgba(74,124,89,0.15) 49.5%, rgba(74,124,89,0.15) 50.5%, transparent 50.5%);"></div>
+              <!-- 扫描线 -->
+              <div class="radar-sweep-line"></div>
+              <!-- 中心点 -->
+              <div class="absolute top-1/2 left-1/2 w-3 h-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-military/50 border border-military"></div>
+
+              <!-- 8方位按钮 -->
+              <button class="radar-dir-btn" data-dir="front" style="top: 8%; left: 50%;">前</button>
+              <button class="radar-dir-btn" data-dir="front-right" style="top: 22%; left: 78%;">右前</button>
+              <button class="radar-dir-btn" data-dir="right" style="top: 50%; left: 92%;">右</button>
+              <button class="radar-dir-btn" data-dir="back-right" style="top: 78%; left: 78%;">右后</button>
+              <button class="radar-dir-btn" data-dir="back" style="top: 92%; left: 50%;">后</button>
+              <button class="radar-dir-btn" data-dir="back-left" style="top: 78%; left: 22%;">左后</button>
+              <button class="radar-dir-btn" data-dir="left" style="top: 50%; left: 8%;">左</button>
+              <button class="radar-dir-btn" data-dir="front-left" style="top: 22%; left: 22%;">左前</button>
+
+              <!-- 目标点（播放时显示） -->
+              <div id="radarTarget" class="radar-dot hidden" style="top: 50%; left: 50%;"></div>
+            </div>
+
+            <!-- 右侧信息 -->
+            <div class="flex-1 w-full space-y-4">
+              <div class="bg-surface-2/50 rounded-lg p-4 border border-border">
+                <div class="text-text-muted text-sm mb-2">当前得分</div>
+                <div class="font-display font-bold text-3xl text-tactical"><span id="dirScore">0</span> / 10</div>
+              </div>
+
+              <div class="bg-surface-2/50 rounded-lg p-4 border border-border">
+                <div class="text-text-muted text-sm mb-2">正确率</div>
+                <div class="font-display font-bold text-2xl text-military"><span id="dirAccuracy">0</span>%</div>
+                <div class="progress-bar mt-2">
+                  <div id="dirAccuracyBar" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <button id="dirPlayBtn" class="btn-primary w-full py-3 rounded-lg font-medium clip-tactical-sm">
+                <span class="flex items-center justify-center gap-2">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                  </svg>
+                  播放声音
+                </span>
+              </button>
+
+              <div id="dirResult" class="hidden bg-surface-2/50 rounded-lg p-4 border border-border text-center">
+                <div id="dirResultText" class="font-medium mb-1"></div>
+                <div class="text-sm text-text-muted">点击下一题继续</div>
+              </div>
+
+              <button id="dirNextBtn" class="btn-tactical w-full py-3 rounded-lg clip-tactical-sm hidden">
+                下一题
+              </button>
+
+              <button id="dirFinishBtn" class="btn-tactical w-full py-3 rounded-lg clip-tactical-sm hidden">
+                完成测试
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab3: 距离感知 -->
+        <div id="tab-distance" class="tab-content hidden">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h2 class="font-display font-bold text-xl text-text">距离感知测试</h2>
+              <p class="text-text-muted text-sm mt-1">判断脚步声的距离远近</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-text-muted text-sm">第 <span id="distCurrent" class="text-tactical font-bold">1</span>/8 题</span>
+              <span class="px-3 py-1 bg-military/20 text-military text-xs font-medium rounded-full border border-military/30">测试 3/5</span>
+            </div>
+          </div>
+
+          <div class="space-y-8">
+            <!-- 距离可视化 -->
+            <div class="relative h-40 bg-surface-2/30 rounded-lg border border-border overflow-hidden">
+              <!-- 距离层级 -->
+              <div class="absolute inset-0 flex items-center justify-center">
+                <div class="absolute w-12 h-12 rounded-full border-2 border-tactical/50 flex items-center justify-center">
+                  <div class="w-3 h-3 rounded-full bg-tactical"></div>
+                </div>
+                <div class="absolute w-28 h-28 rounded-full border border-military/30"></div>
+                <div class="absolute w-48 h-48 rounded-full border border-military/20"></div>
+                <div class="absolute w-64 h-64 rounded-full border border-military/10"></div>
+              </div>
+              <!-- 距离标签 -->
+              <div class="absolute bottom-3 left-0 right-0 flex justify-around text-xs text-text-muted px-4">
+                <span>极近</span>
+                <span>近</span>
+                <span>中</span>
+                <span>远</span>
+                <span>极远</span>
+              </div>
+              <!-- 当前选择指示 -->
+              <div id="distIndicator" class="absolute top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-tactical shadow-lg shadow-tactical/50 transition-all duration-300" style="left: 50%;"></div>
+            </div>
+
+            <!-- 距离滑块 -->
+            <div class="space-y-3">
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">极近</span>
+                <span class="text-tactical font-medium">你的判断: <span id="distLabel">中</span></span>
+                <span class="text-text-muted">极远</span>
+              </div>
+              <input type="range" id="distSlider" min="1" max="5" value="3" step="1" class="w-full">
+              <div class="flex justify-between text-xs text-text-muted">
+                <span>1</span>
+                <span>2</span>
+                <span>3</span>
+                <span>4</span>
+                <span>5</span>
+              </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="flex flex-wrap gap-3 justify-center pt-2">
+              <button id="distPlayBtn" class="btn-primary px-6 py-3 rounded-lg font-medium clip-tactical-sm">
+                <span class="flex items-center gap-2">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  </svg>
+                  播放脚步声
+                </span>
+              </button>
+              <button id="distSubmitBtn" class="btn-tactical px-6 py-3 rounded-lg clip-tactical-sm">
+                提交答案
+              </button>
+              <button id="distNextBtn" class="btn-tactical px-6 py-3 rounded-lg clip-tactical-sm hidden">
+                下一题
+              </button>
+              <button id="distFinishBtn" class="btn-tactical px-6 py-3 rounded-lg clip-tactical-sm hidden">
+                完成测试
+              </button>
+            </div>
+
+            <!-- 得分 -->
+            <div class="flex gap-4">
+              <div class="flex-1 bg-surface-2/50 rounded-lg p-4 border border-border text-center">
+                <div class="text-text-muted text-sm">正确数</div>
+                <div class="font-display font-bold text-2xl text-military"><span id="distScore">0</span></div>
+              </div>
+              <div class="flex-1 bg-surface-2/50 rounded-lg p-4 border border-border text-center">
+                <div class="text-text-muted text-sm">偏差等级</div>
+                <div class="font-display font-bold text-2xl text-tactical"><span id="distDeviation">--</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab4: 频段敏感度 -->
+        <div id="tab-frequency" class="tab-content hidden">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h2 class="font-display font-bold text-xl text-text">频段敏感度测试</h2>
+              <p class="text-text-muted text-sm mt-1">调节各频段音量至刚好清晰可辨</p>
+            </div>
+            <span class="px-3 py-1 bg-military/20 text-military text-xs font-medium rounded-full border border-military/30">测试 4/5</span>
+          </div>
+
+          <div class="space-y-6">
+            <!-- 低频 -->
+            <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-lg bg-danger/20 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="font-medium text-text">低频段 (20-250 Hz)</div>
+                    <div class="text-sm text-text-muted">脚步声、低音、环境轰鸣</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="font-display font-bold text-xl text-danger"><span id="lowGain">0</span> dB</div>
+                  <div class="text-xs text-text-muted">感知阈值</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button class="freq-play-btn btn-ghost px-3 py-2 rounded-lg text-sm" data-freq="low">
+                  <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  </svg>
+                  播放
+                </button>
+                <input type="range" id="lowSlider" min="-40" max="0" value="-20" class="flex-1">
+              </div>
+            </div>
+
+            <!-- 中频 -->
+            <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-lg bg-military/20 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-military" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="font-medium text-text">中频段 (250-2000 Hz)</div>
+                    <div class="text-sm text-text-muted">人声、主要乐器音</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="font-display font-bold text-xl text-military"><span id="midGain">0</span> dB</div>
+                  <div class="text-xs text-text-muted">感知阈值</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button class="freq-play-btn btn-ghost px-3 py-2 rounded-lg text-sm" data-freq="mid">
+                  <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  </svg>
+                  播放
+                </button>
+                <input type="range" id="midSlider" min="-40" max="0" value="-20" class="flex-1">
+              </div>
+            </div>
+
+            <!-- 高频 -->
+            <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-lg bg-tech/20 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-tech" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div class="font-medium text-text">高频段 (2k-8 kHz)</div>
+                    <div class="text-sm text-text-muted">枪声、金属声、细节定位</div>
+                  </div>
+                </div>
+                <div class="text-right">
+                  <div class="font-display font-bold text-xl text-tech"><span id="highGain">0</span> dB</div>
+                  <div class="text-xs text-text-muted">感知阈值</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <button class="freq-play-btn btn-ghost px-3 py-2 rounded-lg text-sm" data-freq="high">
+                  <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  </svg>
+                  播放
+                </button>
+                <input type="range" id="highSlider" min="-40" max="0" value="-20" class="flex-1">
+              </div>
+            </div>
+
+            <button id="freqConfirmBtn" class="btn-tactical w-full py-3 rounded-lg clip-tactical-sm">
+              确认并继续
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab5: 枪声耐受度 -->
+        <div id="tab-tolerance" class="tab-content hidden">
+          <div class="flex items-center justify-between mb-6">
+            <div>
+              <h2 class="font-display font-bold text-xl text-text">枪声耐受度测试</h2>
+              <p class="text-text-muted text-sm mt-1">音量逐渐增大，感到刺耳时立即停止</p>
+            </div>
+            <span class="px-3 py-1 bg-military/20 text-military text-xs font-medium rounded-full border border-military/30">测试 5/5</span>
+          </div>
+
+          <div class="space-y-8">
+            <!-- 音量指示 -->
+            <div class="text-center">
+              <div class="relative inline-block">
+                <svg class="w-48 h-48" viewBox="0 0 100 100">
+                  <!-- 背景圆环 -->
+                  <circle cx="50" cy="50" r="42" fill="none" stroke="#374151" stroke-width="6"/>
+                  <!-- 进度圆环 -->
+                  <circle id="tolCircle" cx="50" cy="50" r="42" fill="none" stroke="url(#tolGradient)" stroke-width="6"
+                    stroke-dasharray="263.89" stroke-dashoffset="263.89" stroke-linecap="round"
+                    transform="rotate(-90 50 50)"/>
+                  <defs>
+                    <linearGradient id="tolGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#4a7c59"/>
+                      <stop offset="50%" stop-color="#e8a33d"/>
+                      <stop offset="100%" stop-color="#ef4444"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <div class="font-display font-black text-4xl text-text"><span id="tolVolume">0</span>%</div>
+                  <div class="text-sm text-text-muted">当前音量</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 状态提示 -->
+            <div id="tolStatus" class="text-center py-3">
+              <div class="text-text-muted">点击开始测试，枪声将逐渐增大</div>
+              <div class="text-xs text-text-muted mt-1">感到不适时立即点击停止按钮</div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="flex flex-wrap gap-4 justify-center">
+              <button id="tolStartBtn" class="btn-primary px-8 py-4 rounded-lg font-medium clip-tactical-sm text-lg">
+                <span class="flex items-center gap-2">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  </svg>
+                  开始测试
+                </span>
+              </button>
+              <button id="tolStopBtn" class="btn-tactical px-8 py-4 rounded-lg clip-tactical-sm text-lg hidden">
+                <span class="flex items-center gap-2">
+                  <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
+                  </svg>
+                  停止 (感到刺耳)
+                </span>
+              </button>
+              <button id="tolConfirmBtn" class="btn-tactical px-8 py-4 rounded-lg clip-tactical-sm hidden">
+                确认结果
+              </button>
+            </div>
+
+            <!-- 结果展示 -->
+            <div id="tolResult" class="hidden bg-surface-2/50 rounded-lg p-5 border border-border">
+              <div class="flex items-center gap-4">
+                <div class="w-14 h-14 rounded-lg bg-tactical/20 flex items-center justify-center flex-shrink-0">
+                  <svg class="w-7 h-7 text-tactical" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                </div>
+                <div>
+                  <div class="font-medium text-text">耐受阈值已记录</div>
+                  <div class="text-text-muted text-sm">你的枪声舒适上限为 <span id="tolThreshold" class="text-tactical font-bold">--</span>% 音量</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- 右侧：设备选择 + 结果 -->
+    <div class="sidebar-right space-y-4">
+      <!-- 设备选择 -->
+      <div class="bg-surface rounded-xl border border-border p-5 clip-tactical-sm">
+        <h3 class="font-display font-bold text-lg text-text mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-tactical" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+          </svg>
+          设备类型
+        </h3>
+        <div class="space-y-3">
+          <div class="device-card selected rounded-lg p-4" data-device="in-ear">
+            <div class="flex items-center gap-3">
+              <div class="text-2xl">🎧</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-medium text-text text-sm">入耳式耳机</div>
+                <div class="text-xs text-text-muted">偏低频表现，隔音好</div>
+              </div>
+              <div class="w-5 h-5 rounded-full border-2 border-tactical flex items-center justify-center flex-shrink-0">
+                <div class="w-2.5 h-2.5 rounded-full bg-tactical"></div>
+              </div>
+            </div>
+          </div>
+          <div class="device-card rounded-lg p-4" data-device="over-ear">
+            <div class="flex items-center gap-3">
+              <div class="text-2xl">🎮</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-medium text-text text-sm">头戴式电竞耳机</div>
+                <div class="text-xs text-text-muted">声场宽，定位精准</div>
+              </div>
+              <div class="w-5 h-5 rounded-full border-2 border-border flex items-center justify-center flex-shrink-0">
+              </div>
+            </div>
+          </div>
+          <div class="device-card rounded-lg p-4" data-device="office">
+            <div class="flex items-center gap-3">
+              <div class="text-2xl">💼</div>
+              <div class="flex-1 min-w-0">
+                <div class="font-medium text-text text-sm">普通办公耳机</div>
+                <div class="text-xs text-text-muted">音质一般，需补偿</div>
+              </div>
+              <div class="w-5 h-5 rounded-full border-2 border-border flex items-center justify-center flex-shrink-0">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 测试状态 -->
+      <div class="bg-surface rounded-xl border border-border p-5 clip-tactical-sm">
+        <h3 class="font-display font-bold text-lg text-text mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-military" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
+          测试状态
+        </h3>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between py-2 border-b border-border/50">
+            <span class="text-sm text-text-muted">声道平衡</span>
+            <span id="status-balance" class="text-xs text-text-muted">未完成</span>
+          </div>
+          <div class="flex items-center justify-between py-2 border-b border-border/50">
+            <span class="text-sm text-text-muted">8方位测试</span>
+            <span id="status-direction" class="text-xs text-text-muted">未完成</span>
+          </div>
+          <div class="flex items-center justify-between py-2 border-b border-border/50">
+            <span class="text-sm text-text-muted">距离感知</span>
+            <span id="status-distance" class="text-xs text-text-muted">未完成</span>
+          </div>
+          <div class="flex items-center justify-between py-2 border-b border-border/50">
+            <span class="text-sm text-text-muted">频段敏感</span>
+            <span id="status-frequency" class="text-xs text-text-muted">未完成</span>
+          </div>
+          <div class="flex items-center justify-between py-2">
+            <span class="text-sm text-text-muted">枪声耐受</span>
+            <span id="status-tolerance" class="text-xs text-text-muted">未完成</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 生成结果按钮 -->
+      <button id="generateBtn" class="w-full btn-tactical py-4 rounded-xl clip-tactical-sm text-lg font-bold disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none" disabled>
+        <span class="flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+          </svg>
+          生成专属方案
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 结果展示区域 -->
+  <div id="resultSection" class="hidden mt-6">
+    <div class="bg-surface rounded-xl border border-border p-6 clip-tactical relative overflow-hidden">
+      <div class="scan-overlay"></div>
+
+      <!-- Loading 状态 -->
+      <div id="resultLoading" class="py-16 text-center">
+        <div class="loader-ring mx-auto mb-4"></div>
+        <div class="font-display font-bold text-lg text-text mb-2">正在分析测试数据</div>
+        <div class="text-text-muted text-sm">根据你的听觉特征生成专属调音方案...</div>
+      </div>
+
+      <!-- 结果内容 -->
+      <div id="resultContent" class="hidden fade-in">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-12 h-12 rounded-lg bg-gradient-to-br from-tactical to-tactical-dark flex items-center justify-center clip-tactical-sm">
+            <svg class="w-6 h-6 text-bg" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="font-display font-bold text-2xl text-text">专属调音方案已生成</h2>
+            <p class="text-text-muted text-sm">基于你的听觉特征和设备类型优化</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <!-- EQ 参数 -->
+          <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+            <h3 class="font-bold text-text mb-4 flex items-center gap-2">
+              <svg class="w-5 h-5 text-tactical" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+              </svg>
+              均衡器 (EQ) 参数
+            </h3>
+            <div class="flex justify-around items-end h-32 mb-4" id="eqBars">
+              <!-- JS 生成 -->
+            </div>
+            <div class="space-y-2 text-sm" id="eqParams">
+              <!-- JS 生成 -->
+            </div>
+          </div>
+
+          <!-- 声道平衡 -->
+          <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+            <h3 class="font-bold text-text mb-4 flex items-center gap-2">
+              <svg class="w-5 h-5 text-military" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"/>
+              </svg>
+              声道平衡偏移
+            </h3>
+            <div class="text-center py-4">
+              <div class="font-display font-black text-4xl text-tactical mb-2"><span id="resultBalance">0</span>%</div>
+              <div class="text-text-muted text-sm" id="resultBalanceDesc">右声道偏移</div>
+            </div>
+            <div class="progress-bar">
+              <div id="resultBalanceBar" class="progress-fill" style="width: 50%"></div>
+            </div>
+            <div class="flex justify-between text-xs text-text-muted mt-1">
+              <span>左 -50%</span>
+              <span>居中</span>
+              <span>右 +50%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <!-- 音量压缩 -->
+          <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+            <h3 class="font-bold text-text mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5 text-tech" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+              </svg>
+              枪声动态压缩
+            </h3>
+            <div class="space-y-3">
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">压缩阈值</span>
+                <span class="text-text font-medium" id="compThreshold">-12 dB</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">压缩比率</span>
+                <span class="text-text font-medium" id="compRatio">4:1</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">预估降噪量</span>
+                <span class="text-military font-medium" id="compReduction">~6 dB</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 脚步声增强 -->
+          <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+            <h3 class="font-bold text-text mb-3 flex items-center gap-2">
+              <svg class="w-5 h-5 text-danger" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+              </svg>
+              脚步声增强方案
+            </h3>
+            <div class="space-y-3">
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">目标频段</span>
+                <span class="text-text font-medium" id="footBand">80 - 300 Hz</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">增益提升</span>
+                <span class="text-danger font-medium" id="footGain">+3 dB</span>
+              </div>
+              <div class="flex justify-between text-sm">
+                <span class="text-text-muted">Q值 (带宽)</span>
+                <span class="text-text font-medium" id="footQ">1.4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 个性化建议 -->
+        <div class="bg-surface-2/50 rounded-lg p-5 border border-border">
+          <h3 class="font-bold text-text mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-tactical" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+            </svg>
+            个性化微调建议
+          </h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="tipsList">
+            <!-- JS 生成 -->
+          </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="flex flex-wrap gap-3 mt-6 justify-center">
+          <button id="retestBtn" class="btn-ghost px-6 py-3 rounded-lg clip-tactical-sm">
+            重新测试
+          </button>
+          <button id="copyBtn" class="btn-primary px-6 py-3 rounded-lg clip-tactical-sm">
+            <span class="flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+              复制参数
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- 底部 -->
+<footer class="border-t border-border mt-8 py-6">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 text-center">
+    <p class="text-text-muted text-xs">
+      DELTA FORCE · Audio Positioning Calibrator v1.0
+      <span class="mx-2">|</span>
+      本工具仅供游戏音频调试参考
+    </p>
+  </div>
+</footer>
+
+<script>
+// ============ Web Audio API 音效生成器 ============
+let audioCtx = null;
+let currentSource = null;
+let currentGain = null;
+let currentPanner = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function stopCurrentSound() {
+  if (currentSource) {
+    try {
+      currentSource.stop();
+    } catch(e) {}
+    currentSource = null;
+  }
+}
+
+// 白噪音生成
+function createWhiteNoise(duration) {
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+// 粉红噪音（更自然的脚步声基础）
+function createPinkNoise(duration) {
+  const bufferSize = audioCtx.sampleRate * duration;
+  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+  const data = buffer.getChannelData(0);
+  let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+  for (let i = 0; i < bufferSize; i++) {
+    const white = Math.random() * 2 - 1;
+    b0 = 0.99886 * b0 + white * 0.0555179;
+    b1 = 0.99332 * b1 + white * 0.0750759;
+    b2 = 0.96900 * b2 + white * 0.1538520;
+    b3 = 0.86650 * b3 + white * 0.3104856;
+    b4 = 0.55000 * b4 + white * 0.5329522;
+    b5 = -0.7616 * b5 - white * 0.0168980;
+    data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.11;
+    b6 = white * 0.115926;
+  }
+  return buffer;
+}
+
+// 播放立体声（左右平衡）
+function playStereoNoise(balance = 0, type = 'white') {
+  initAudio();
+  stopCurrentSound();
+
+  const duration = 3;
+  const noiseBuffer = type === 'pink' ? createPinkNoise(duration) : createWhiteNoise(duration);
+
+  const source = audioCtx.createBufferSource();
+  source.buffer = noiseBuffer;
+  source.loop = true;
+
+  const splitter = audioCtx.createChannelSplitter(2);
+  const merger = audioCtx.createChannelMerger(2);
+  const gainL = audioCtx.createGain();
+  const gainR = audioCtx.createGain();
+
+  // balance: -50 (全左) 到 +50 (全右), 0 居中
+  const leftGain = balance <= 0 ? 1 : 1 - (balance / 50);
+  const rightGain = balance >= 0 ? 1 : 1 + (balance / 50);
+
+  gainL.gain.value = leftGain * 0.3;
+  gainR.gain.value = rightGain * 0.3;
+
+  source.connect(splitter);
+  // 单声道噪音分别送到左右
+  source.connect(gainL);
+  source.connect(gainR);
+  gainL.connect(merger, 0, 0);
+  gainR.connect(merger, 0, 1);
+  merger.connect(audioCtx.destination);
+
+  source.start();
+  currentSource = source;
+
+  return { gainL, gainR, source };
+}
+
+// 8方位声音（用 PannerNode 模拟）
+function playDirectionalSound(dir, soundType = 'footstep') {
+  initAudio();
+  stopCurrentSound();
+
+  const panner = audioCtx.createPanner();
+  panner.panningModel = 'HRTF';
+  panner.distanceModel = 'inverse';
+  panner.refDistance = 1;
+  panner.maxDistance = 10;
+  panner.rolloffFactor = 1;
+
+  // 设置方位
+  const dirMap = {
+    'front':       { x: 0,  y: 0, z: -1 },
+    'front-right': { x: 0.7, y: 0, z: -0.7 },
+    'right':       { x: 1,  y: 0, z: 0 },
+    'back-right':  { x: 0.7, y: 0, z: 0.7 },
+    'back':        { x: 0,  y: 0, z: 1 },
+    'back-left':   { x: -0.7, y: 0, z: 0.7 },
+    'left':        { x: -1, y: 0, z: 0 },
+    'front-left':  { x: -0.7, y: 0, z: -0.7 },
+  };
+
+  const pos = dirMap[dir] || dirMap['front'];
+  panner.setPosition(pos.x, pos.y, pos.z);
+
+  // 听者在原点
+  const listener = audioCtx.listener;
+  if (listener.positionX) {
+    listener.positionX.value = 0;
+    listener.positionY.value = 0;
+    listener.positionZ.value = 0;
+    listener.forwardX.value = 0;
+    listener.forwardY.value = 0;
+    listener.forwardZ.value = -1;
+    listener.upX.value = 0;
+    listener.upY.value = 1;
+    listener.upZ.value = 0;
+  }
+
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.value = 0.4;
+
+  let source;
+  if (soundType === 'footstep') {
+    // 脚步声：低频粉红噪音脉冲
+    const buffer = createFootstepSound();
+    source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 500;
+
+    source.connect(filter);
+    filter.connect(panner);
+  } else {
+    // 枪声：短促噪音 + 瞬态
+    const buffer = createGunshotSound();
+    source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(panner);
+  }
+
+  panner.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  source.start();
+  currentSource = source;
+  currentPanner = panner;
+  currentGain = gainNode;
+
+  return source;
+}
+
+// 生成脚步声（脉冲序列）
+function createFootstepSound() {
+  const duration = 1.5;
+  const sampleRate = audioCtx.sampleRate;
+  const buffer = audioCtx.createBuffer(1, sampleRate * duration, sampleRate);
+  const data = buffer.getChannelData(0);
+
+  // 3-4 个脚步脉冲
+  const steps = 3 + Math.floor(Math.random() * 2);
+  const stepInterval = duration / steps;
+
+  for (let s = 0; s < steps; s++) {
+    const stepStart = s * stepInterval + Math.random() * 0.05;
+    const stepDuration = 0.08 + Math.random() * 0.04;
+    const startSample = Math.floor(stepStart * sampleRate);
+    const durSamples = Math.floor(stepDuration * sampleRate);
+
+    // 粉红噪音脉冲
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for (let i = 0; i < durSamples && startSample + i < data.length; i++) {
+      const t = i / durSamples;
+      const env = Math.sin(t * Math.PI) * (1 - t * 0.5); // 快速起音，缓慢衰减
+      const white = Math.random() * 2 - 1;
+      b0 = 0.99886 * b0 + white * 0.0555179;
+      b1 = 0.99332 * b1 + white * 0.0750759;
+      b2 = 0.96900 * b2 + white * 0.1538520;
+      b3 = 0.86650 * b3 + white * 0.3104856;
+      b4 = 0.55000 * b4 + white * 0.5329522;
+      data[startSample + i] = (b0+b1+b2+b3+b4+b5+b6+white*0.5) * env * 0.8;
+      b5 = -0.7616 * b5 - white * 0.0168980;
+      b6 = white * 0.115926;
+    }
+  }
+
+  return buffer;
+}
+
+// 生成枪声
+function createGunshotSound() {
+  const duration = 0.5;
+  const sampleRate = audioCtx.sampleRate;
+  const buffer = audioCtx.createBuffer(1, sampleRate * duration, sampleRate);
+  const data = buffer.getChannelData(0);
+
+  for (let i = 0; i < data.length; i++) {
+    const t = i / sampleRate;
+    // 指数衰减包络
+    const env = Math.exp(-t * 15);
+    // 白噪音 + 低频轰鸣
+    const noise = (Math.random() * 2 - 1);
+    const lowFreq = Math.sin(2 * Math.PI * 80 * t) * 0.3;
+    data[i] = (noise * 0.7 + lowFreq) * env;
+  }
+
+  return buffer;
+}
+
+// 距离感知脚步声
+function playDistanceFootstep(distance) {
+  initAudio();
+  stopCurrentSound();
+
+  // distance: 1 (极近) - 5 (极远)
+  const volume = 1 - (distance - 1) * 0.18; // 0.82 - 0.1
+  const lowpassFreq = 2000 - (distance - 1) * 350; // 2000 - 600 Hz
+
+  const buffer = createFootstepSound();
+  const source = audioCtx.createBufferSource();
+  source.buffer = buffer;
+
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.value = Math.max(0.05, volume * 0.5);
+
+  const filter = audioCtx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = lowpassFreq;
+
+  // 加一点混响感（用延迟模拟）
+  const delay = audioCtx.createDelay();
+  delay.delayTime.value = 0.03 + distance * 0.01;
+  const delayGain = audioCtx.createGain();
+  delayGain.gain.value = 0.1 + distance * 0.08;
+
+  source.connect(filter);
+  filter.connect(gainNode);
+  gainNode.connect(audioCtx.destination);
+
+  // 反射声
+  gainNode.connect(delay);
+  delay.connect(delayGain);
+  delayGain.connect(audioCtx.destination);
+
+  source.start();
+  currentSource = source;
+
+  return source;
+}
+
+// 频段测试音
+function playFrequencyTone(band, gainDb) {
+  initAudio();
+  stopCurrentSound();
+
+  const gainValue = Math.pow(10, gainDb / 20);
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.value = gainValue * 0.3;
+
+  let osc, filter, noiseSource;
+
+  if (band === 'low') {
+    // 低频：60Hz 正弦波 + 低频噪音
+    osc = audioCtx.createOscillator();
+    osc.frequency.value = 60;
+    osc.type = 'sine';
+
+    const buffer = createPinkNoise(2);
+    noiseSource = audioCtx.createBufferSource();
+    noiseSource.buffer = buffer;
+    noiseSource.loop = true;
+
+    filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 250;
+    filter.Q.value = 1;
+
+    osc.connect(filter);
+    noiseSource.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    osc.start();
+    noiseSource.start();
+    currentSource = osc;
+  } else if (band === 'mid') {
+    // 中频：500Hz + 1kHz 复合音
+    osc = audioCtx.createOscillator();
+    osc.frequency.value = 500;
+    osc.type = 'triangle';
+
+    const osc2 = audioCtx.createOscillator();
+    osc2.frequency.value = 1000;
+    osc2.type = 'sine';
+    const gain2 = audioCtx.createGain();
+    gain2.gain.value = 0.5;
+
+    osc.connect(gainNode);
+    osc2.connect(gain2);
+    gain2.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    osc.start();
+    osc2.start();
+    currentSource = osc;
+  } else {
+    // 高频：3kHz + 6kHz
+    osc = audioCtx.createOscillator();
+    osc.frequency.value = 3000;
+    osc.type = 'sawtooth';
+
+    const buffer = createWhiteNoise(2);
+    noiseSource = audioCtx.createBufferSource();
+    noiseSource.buffer = buffer;
+    noiseSource.loop = true;
+
+    filter = audioCtx.createBiquadFilter();
+    filter.type = 'highpass';
+    filter.frequency.value = 2000;
+
+    osc.connect(gainNode);
+    noiseSource.connect(filter);
+    filter.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+
+    osc.start();
+    noiseSource.start();
+    currentSource = osc;
+  }
+
+  return { gainNode };
+}
+
+// 枪声耐受测试（音量渐增）
+function startToleranceTest(onUpdate, onComplete) {
+  initAudio();
+  stopCurrentSound();
+
+  const gainNode = audioCtx.createGain();
+  gainNode.gain.value = 0;
+  gainNode.connect(audioCtx.destination);
+
+  let volume = 0;
+  const maxVolume = 100;
+  const increment = 0.5; // 每枪增加
+  let isRunning = true;
+
+  function playShot() {
+    if (!isRunning) return;
+
+    const buffer = createGunshotSound();
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+
+    const shotGain = audioCtx.createGain();
+    shotGain.gain.value = (volume / 100) * 0.8;
+
+    source.connect(shotGain);
+    shotGain.connect(gainNode);
+    source.start();
+
+    onUpdate(volume);
+
+    volume += increment;
+    if (volume > maxVolume) {
+      onComplete(volume);
+      return;
+    }
+
+    // 每 0.8 秒一声枪响
+    setTimeout(playShot, 800);
+  }
+
+  playShot();
+
+  return {
+    stop: () => {
+      isRunning = false;
+      stopCurrentSound();
+      return volume;
+    }
+  };
+}
+
+// ============ 波形可视化 ============
+function drawWaveform(canvasId, intensity) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth;
+  const h = canvas.height = 60;
+
+  ctx.fillStyle = '#1a1d23';
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(232, 163, 61, 0.8)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+
+  const centerY = h / 2;
+  const bars = 40;
+  const barWidth = w / bars;
+
+  for (let i = 0; i < bars; i++) {
+    const x = i * barWidth + barWidth / 2;
+    const noise = (Math.random() - 0.5) * 0.3;
+    const amplitude = (Math.sin(i * 0.3 + Date.now() * 0.005) * 0.5 + 0.5 + noise) * intensity * h * 0.4;
+    const y1 = centerY - amplitude;
+    const y2 = centerY + amplitude;
+
+    ctx.moveTo(x, y1);
+    ctx.lineTo(x, y2);
+  }
+  ctx.stroke();
+}
+
+// ============ 应用状态 ============
+const state = {
+  currentTab: 'balance',
+  device: 'in-ear',
+  tests: {
+    balance: { completed: false, balance: 0 },
+    direction: { completed: false, score: 0, total: 10, biasDirs: [] },
+    distance: { completed: false, score: 0, total: 8, avgDeviation: 0 },
+    frequency: { completed: false, low: -20, mid: -20, high: -20 },
+    tolerance: { completed: false, threshold: 70 },
+  },
+  directionTest: {
+    current: 0,
+    score: 0,
+    currentDir: null,
+    answered: false,
+    questions: [],
+  },
+  distanceTest: {
+    current: 0,
+    score: 0,
+    currentDist: 0,
+    answered: false,
+    deviations: [],
+    questions: [],
+  },
+  toleranceTest: {
+    running: false,
+    volume: 0,
+    controller: null,
+  }
+};
+
+// ============ Tab 切换 ============
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabContents = document.querySelectorAll('.tab-content');
+
+tabBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.tab;
+    switchTab(tab);
+  });
+});
+
+function switchTab(tab) {
+  stopCurrentSound();
+  state.currentTab = tab;
+
+  tabBtns.forEach(b => {
+    if (b.dataset.tab === tab) {
+      b.classList.add('tab-active', 'text-text');
+      b.classList.remove('text-text-muted');
+    } else {
+      b.classList.remove('tab-active', 'text-text');
+      b.classList.add('text-text-muted');
+    }
+  });
+
+  tabContents.forEach(c => {
+    c.classList.add('hidden');
+    c.classList.remove('fade-in');
+  });
+
+  const content = document.getElementById('tab-' + tab);
+  if (content) {
+    content.classList.remove('hidden');
+    setTimeout(() => content.classList.add('fade-in'), 10);
+  }
+}
+
+// ============ 设备选择 ============
+const deviceCards = document.querySelectorAll('.device-card');
+deviceCards.forEach(card => {
+  card.addEventListener('click', () => {
+    deviceCards.forEach(c => {
+      c.classList.remove('selected');
+      const dot = c.querySelector('.w-5');
+      if (dot) {
+        dot.classList.remove('border-tactical');
+        dot.classList.add('border-border');
+        dot.innerHTML = '';
+      }
+    });
+    card.classList.add('selected');
+    const dot = card.querySelector('.w-5');
+    if (dot) {
+      dot.classList.remove('border-border');
+      dot.classList.add('border-tactical');
+      dot.innerHTML = '<div class="w-2.5 h-2.5 rounded-full bg-tactical"></div>';
+    }
+    state.device = card.dataset.device;
+    updateGenerateButton();
+  });
+});
+
+// ============ 测试1：左右声道平衡 ============
+const balanceSlider = document.getElementById('balanceSlider');
+const balanceValue = document.getElementById('balanceValue');
+const balanceOffset = document.getElementById('balanceOffset');
+const balancePlayBtn = document.getElementById('balancePlayBtn');
+const balanceConfirmBtn = document.getElementById('balanceConfirmBtn');
+let balancePlaying = false;
+let balanceAnimId = null;
+
+balanceSlider.addEventListener('input', () => {
+  const val = parseInt(balanceSlider.value);
+  balanceValue.textContent = val > 0 ? '+' + val : val;
+  balanceOffset.textContent = val > 0 ? '+' + val : val;
+  if (balancePlaying && window.balanceAudio) {
+    const leftGain = val <= 0 ? 1 : 1 - (val / 50);
+    const rightGain = val >= 0 ? 1 : 1 + (val / 50);
+    window.balanceAudio.gainL.gain.value = leftGain * 0.3;
+    window.balanceAudio.gainR.gain.value = rightGain * 0.3;
+  }
+});
+
+balancePlayBtn.addEventListener('click', () => {
+  initAudio();
+  if (balancePlaying) {
+    stopCurrentSound();
+    balancePlaying = false;
+    balancePlayBtn.innerHTML = `
+      <span class="flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+        </svg>
+        播放测试音
+      </span>`;
+    if (balanceAnimId) cancelAnimationFrame(balanceAnimId);
+    // 清空波形
+    const canvasL = document.getElementById('balanceL');
+    const canvasR = document.getElementById('balanceR');
+    if (canvasL) { const ctx = canvasL.getContext('2d'); ctx.fillStyle = '#1a1d23'; ctx.fillRect(0, 0, canvasL.width, canvasL.height); }
+    if (canvasR) { const ctx = canvasR.getContext('2d'); ctx.fillStyle = '#1a1d23'; ctx.fillRect(0, 0, canvasR.width, canvasR.height); }
+  } else {
+    const val = parseInt(balanceSlider.value);
+    window.balanceAudio = playStereoNoise(val, 'pink');
+    balancePlaying = true;
+    balancePlayBtn.innerHTML = `
+      <span class="flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        停止播放
+      </span>`;
+    animateBalanceWaveform();
+  }
+});
+
+function animateBalanceWaveform() {
+  if (!balancePlaying) return;
+  const val = parseInt(balanceSlider.value);
+  const lIntensity = val <= 0 ? 1 : 1 - (val / 50) * 0.7;
+  const rIntensity = val >= 0 ? 1 : 1 + (val / 50) * 0.7;
+  drawWaveform('balanceL', lIntensity);
+  drawWaveform('balanceR', rIntensity);
+  balanceAnimId = requestAnimationFrame(animateBalanceWaveform);
+}
+
+balanceConfirmBtn.addEventListener('click', () => {
+  stopCurrentSound();
+  balancePlaying = false;
+  state.tests.balance.completed = true;
+  state.tests.balance.balance = parseInt(balanceSlider.value);
+  updateTestStatus('balance', '已完成');
+  updateTotalProgress();
+  updateGenerateButton();
+  // 自动跳到下一个
+  switchTab('direction');
+});
+
+// ============ 测试2：8方位判断 ============
+const dirPlayBtn = document.getElementById('dirPlayBtn');
+const dirNextBtn = document.getElementById('dirNextBtn');
+const dirFinishBtn = document.getElementById('dirFinishBtn');
+const dirCurrent = document.getElementById('dirCurrent');
+const dirScore = document.getElementById('dirScore');
+const dirAccuracy = document.getElementById('dirAccuracy');
+const dirAccuracyBar = document.getElementById('dirAccuracyBar');
+const dirResult = document.getElementById('dirResult');
+const dirResultText = document.getElementById('dirResultText');
+const radarTarget = document.getElementById('radarTarget');
+const dirBtns = document.querySelectorAll('.radar-dir-btn');
+
+const directions = ['front', 'front-right', 'right', 'back-right', 'back', 'back-left', 'left', 'front-left'];
+const dirLabels = {
+  'front': '前方', 'front-right': '右前方', 'right': '右方', 'back-right': '右后方',
+  'back': '后方', 'back-left': '左后方', 'left': '左方', 'front-left': '左前方'
+};
+
+// 生成10道题
+function generateDirectionQuestions() {
+  state.directionTest.questions = [];
+  for (let i = 0; i < 10; i++) {
+    state.directionTest.questions.push(directions[Math.floor(Math.random() * directions.length)]);
+  }
+  state.directionTest.current = 0;
+  state.directionTest.score = 0;
+  state.directionTest.answered = false;
+  updateDirectionUI();
+}
+
+function updateDirectionUI() {
+  const t = state.directionTest;
+  dirCurrent.textContent = t.current + 1;
+  dirScore.textContent = t.score;
+  const acc = t.current > 0 ? Math.round((t.score / t.current) * 100) : 0;
+  dirAccuracy.textContent = acc;
+  dirAccuracyBar.style.width = acc + '%';
+}
+
+dirPlayBtn.addEventListener('click', () => {
+  const t = state.directionTest;
+  if (t.answered) return;
+
+  const dir = t.questions[t.current];
+  t.currentDir = dir;
+  playDirectionalSound(dir, 'footstep');
+
+  // 显示目标点（短暂）
+  showRadarTarget(dir);
+});
+
+function showRadarTarget(dir) {
+  const positions = {
+    'front':       { top: '15%', left: '50%' },
+    'front-right': { top: '28%', left: '72%' },
+    'right':       { top: '50%', left: '85%' },
+    'back-right':  { top: '72%', left: '72%' },
+    'back':        { top: '85%', left: '50%' },
+    'back-left':   { top: '72%', left: '28%' },
+    'left':        { top: '50%', left: '15%' },
+    'front-left':  { top: '28%', left: '28%' },
+  };
+  const pos = positions[dir];
+  if (pos) {
+    radarTarget.style.top = pos.top;
+    radarTarget.style.left = pos.left;
+    radarTarget.classList.remove('hidden');
+    setTimeout(() => radarTarget.classList.add('hidden'), 1500);
+  }
+}
+
+dirBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const t = state.directionTest;
+    if (t.answered || !t.currentDir) return;
+
+    t.answered = true;
+    const answer = btn.dataset.dir;
+    const correct = answer === t.currentDir;
+
+    // 重置所有按钮样式
+    dirBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+
+    if (correct) {
+      btn.classList.add('correct');
+      t.score++;
+      dirResultText.textContent = '✓ 回答正确！';
+      dirResultText.className = 'font-medium mb-1 text-success';
+    } else {
+      btn.classList.add('wrong');
+      // 显示正确答案
+      dirBtns.forEach(b => {
+        if (b.dataset.dir === t.currentDir) b.classList.add('correct');
+      });
+      dirResultText.textContent = '✗ 回答错误，正确答案：' + dirLabels[t.currentDir];
+      dirResultText.className = 'font-medium mb-1 text-danger';
+      // 记录偏差方向
+      t.biasDirs = t.biasDirs || [];
+      t.biasDirs.push({ correct: t.currentDir, answer });
+    }
+
+    dirResult.classList.remove('hidden');
+    dirPlayBtn.classList.add('hidden');
+
+    if (t.current >= t.questions.length - 1) {
+      dirFinishBtn.classList.remove('hidden');
+    } else {
+      dirNextBtn.classList.remove('hidden');
+    }
+
+    updateDirectionUI();
+  });
+});
+
+dirNextBtn.addEventListener('click', () => {
+  const t = state.directionTest;
+  t.current++;
+  t.answered = false;
+  t.currentDir = null;
+  dirBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+  dirResult.classList.add('hidden');
+  dirPlayBtn.classList.remove('hidden');
+  dirNextBtn.classList.add('hidden');
+  updateDirectionUI();
+});
+
+dirFinishBtn.addEventListener('click', () => {
+  state.tests.direction.completed = true;
+  state.tests.direction.score = state.directionTest.score;
+  state.tests.direction.biasDirs = state.directionTest.biasDirs || [];
+  updateTestStatus('direction', '已完成 (' + state.directionTest.score + '/10)');
+  updateTotalProgress();
+  updateGenerateButton();
+  dirFinishBtn.classList.add('hidden');
+  switchTab('distance');
+  // 重置
+  generateDirectionQuestions();
+  dirBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+  dirResult.classList.add('hidden');
+  dirPlayBtn.classList.remove('hidden');
+});
+
+generateDirectionQuestions();
+
+// ============ 测试3：距离感知 ============
+const distSlider = document.getElementById('distSlider');
+const distLabel = document.getElementById('distLabel');
+const distIndicator = document.getElementById('distIndicator');
+const distPlayBtn = document.getElementById('distPlayBtn');
+const distSubmitBtn = document.getElementById('distSubmitBtn');
+const distNextBtn = document.getElementById('distNextBtn');
+const distFinishBtn = document.getElementById('distFinishBtn');
+const distCurrent = document.getElementById('distCurrent');
+const distScore = document.getElementById('distScore');
+const distDeviation = document.getElementById('distDeviation');
+
+const distLabels = ['极近', '近', '中', '远', '极远'];
+
+distSlider.addEventListener('input', () => {
+  const val = parseInt(distSlider.value);
+  distLabel.textContent = distLabels[val - 1];
+  const leftPct = ((val - 1) / 4) * 100;
+  distIndicator.style.left = `calc(${leftPct}% )`;
+});
+
+// 生成8道题
+function generateDistanceQuestions() {
+  state.distanceTest.questions = [];
+  for (let i = 0; i < 8; i++) {
+    state.distanceTest.questions.push(1 + Math.floor(Math.random() * 5));
+  }
+  state.distanceTest.current = 0;
+  state.distanceTest.score = 0;
+  state.distanceTest.deviations = [];
+  state.distanceTest.answered = false;
+  updateDistanceUI();
+}
+
+function updateDistanceUI() {
+  const t = state.distanceTest;
+  distCurrent.textContent = t.current + 1;
+  distScore.textContent = t.score;
+  if (t.deviations.length > 0) {
+    const avg = t.deviations.reduce((a,b) => a + Math.abs(b), 0) / t.deviations.length;
+    distDeviation.textContent = avg.toFixed(1);
+  }
+}
+
+distPlayBtn.addEventListener('click', () => {
+  const t = state.distanceTest;
+  if (t.answered) return;
+  const dist = t.questions[t.current];
+  t.currentDist = dist;
+  playDistanceFootstep(dist);
+});
+
+distSubmitBtn.addEventListener('click', () => {
+  const t = state.distanceTest;
+  if (t.answered || !t.currentDist) return;
+
+  t.answered = true;
+  const answer = parseInt(distSlider.value);
+  const deviation = answer - t.currentDist;
+  t.deviations.push(deviation);
+
+  if (Math.abs(deviation) <= 1) {
+    t.score++;
+  }
+
+  distSubmitBtn.classList.add('hidden');
+  distPlayBtn.classList.add('hidden');
+
+  if (t.current >= t.questions.length - 1) {
+    distFinishBtn.classList.remove('hidden');
+  } else {
+    distNextBtn.classList.remove('hidden');
+  }
+
+  updateDistanceUI();
+});
+
+distNextBtn.addEventListener('click', () => {
+  const t = state.distanceTest;
+  t.current++;
+  t.answered = false;
+  t.currentDist = 0;
+  distSlider.value = 3;
+  distLabel.textContent = '中';
+  distIndicator.style.left = '50%';
+  distSubmitBtn.classList.remove('hidden');
+  distPlayBtn.classList.remove('hidden');
+  distNextBtn.classList.add('hidden');
+  updateDistanceUI();
+});
+
+distFinishBtn.addEventListener('click', () => {
+  state.tests.distance.completed = true;
+  state.tests.distance.score = state.distanceTest.score;
+  state.tests.distance.avgDeviation = state.distanceTest.deviations.length > 0
+    ? state.distanceTest.deviations.reduce((a,b) => a + Math.abs(b), 0) / state.distanceTest.deviations.length
+    : 0;
+  updateTestStatus('distance', '已完成 (' + state.distanceTest.score + '/8)');
+  updateTotalProgress();
+  updateGenerateButton();
+  distFinishBtn.classList.add('hidden');
+  switchTab('frequency');
+  generateDistanceQuestions();
+  distSubmitBtn.classList.remove('hidden');
+  distPlayBtn.classList.remove('hidden');
+});
+
+generateDistanceQuestions();
+
+// ============ 测试4：频段敏感度 ============
+const lowSlider = document.getElementById('lowSlider');
+const midSlider = document.getElementById('midSlider');
+const highSlider = document.getElementById('highSlider');
+const lowGain = document.getElementById('lowGain');
+const midGain = document.getElementById('midGain');
+const highGain = document.getElementById('highGain');
+const freqConfirmBtn = document.getElementById('freqConfirmBtn');
+const freqPlayBtns = document.querySelectorAll('.freq-play-btn');
+
+let currentFreqPlaying = null;
+
+function updateFreqDisplay() {
+  lowGain.textContent = lowSlider.value;
+  midGain.textContent = midSlider.value;
+  highGain.textContent = highSlider.value;
+}
+
+lowSlider.addEventListener('input', () => {
+  updateFreqDisplay();
+  if (currentFreqPlaying === 'low') {
+    stopCurrentSound();
+    playFrequencyTone('low', parseInt(lowSlider.value));
+  }
+});
+midSlider.addEventListener('input', () => {
+  updateFreqDisplay();
+  if (currentFreqPlaying === 'mid') {
+    stopCurrentSound();
+    playFrequencyTone('mid', parseInt(midSlider.value));
+  }
+});
+highSlider.addEventListener('input', () => {
+  updateFreqDisplay();
+  if (currentFreqPlaying === 'high') {
+    stopCurrentSound();
+    playFrequencyTone('high', parseInt(highSlider.value));
+  }
+});
+
+freqPlayBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const freq = btn.dataset.freq;
+    if (currentFreqPlaying === freq) {
+      stopCurrentSound();
+      currentFreqPlaying = null;
+      btn.innerHTML = `
+        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+        </svg>
+        播放`;
+    } else {
+      stopCurrentSound();
+      currentFreqPlaying = freq;
+      freqPlayBtns.forEach(b => {
+        b.innerHTML = `
+          <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+          </svg>
+          播放`;
+      });
+      btn.innerHTML = `
+        <svg class="w-4 h-4 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+        停止`;
+      const gainVal = freq === 'low' ? parseInt(lowSlider.value)
+                    : freq === 'mid' ? parseInt(midSlider.value)
+                    : parseInt(highSlider.value);
+      playFrequencyTone(freq, gainVal);
+    }
+  });
+});
+
+freqConfirmBtn.addEventListener('click', () => {
+  stopCurrentSound();
+  currentFreqPlaying = null;
+  state.tests.frequency.completed = true;
+  state.tests.frequency.low = parseInt(lowSlider.value);
+  state.tests.frequency.mid = parseInt(midSlider.value);
+  state.tests.frequency.high = parseInt(highSlider.value);
+  updateTestStatus('frequency', '已完成');
+  updateTotalProgress();
+  updateGenerateButton();
+  switchTab('tolerance');
+});
+
+updateFreqDisplay();
+
+// ============ 测试5：枪声耐受度 ============
+const tolStartBtn = document.getElementById('tolStartBtn');
+const tolStopBtn = document.getElementById('tolStopBtn');
+const tolConfirmBtn = document.getElementById('tolConfirmBtn');
+const tolVolume = document.getElementById('tolVolume');
+const tolCircle = document.getElementById('tolCircle');
+const tolStatus = document.getElementById('tolStatus');
+const tolResult = document.getElementById('tolResult');
+const tolThreshold = document.getElementById('tolThreshold');
+
+tolStartBtn.addEventListener('click', () => {
+  initAudio();
+  state.toleranceTest.running = true;
+  tolStartBtn.classList.add('hidden');
+  tolStopBtn.classList.remove('hidden');
+  tolStatus.innerHTML = `
+    <div class="text-tactical font-medium">测试进行中...</div>
+    <div class="text-xs text-text-muted mt-1">感到刺耳时立即点击停止</div>
+  `;
+
+  state.toleranceTest.controller = startToleranceTest(
+    (vol) => {
+      // 更新 UI
+      state.toleranceTest.volume = vol;
+      tolVolume.textContent = Math.round(vol);
+      const circumference = 263.89;
+      const offset = circumference - (vol / 100) * circumference;
+      tolCircle.style.strokeDashoffset = offset;
+    },
+    (finalVol) => {
+      // 达到最大音量
+      finishToleranceTest(finalVol);
+    }
+  );
+});
+
+tolStopBtn.addEventListener('click', () => {
+  if (state.toleranceTest.controller) {
+    const vol = state.toleranceTest.controller.stop();
+    finishToleranceTest(vol);
+  }
+});
+
+function finishToleranceTest(vol) {
+  state.toleranceTest.running = false;
+  state.tests.tolerance.completed = true;
+  state.tests.tolerance.threshold = Math.round(vol);
+
+  tolStopBtn.classList.add('hidden');
+  tolConfirmBtn.classList.remove('hidden');
+  tolResult.classList.remove('hidden');
+  tolThreshold.textContent = Math.round(vol);
+  tolStatus.innerHTML = `
+    <div class="text-success font-medium">测试完成</div>
+    <div class="text-xs text-text-muted mt-1">你的耐受阈值已记录</div>
+  `;
+}
+
+tolConfirmBtn.addEventListener('click', () => {
+  stopCurrentSound();
+  updateTestStatus('tolerance', state.tests.tolerance.threshold + '%');
+  updateTotalProgress();
+  updateGenerateButton();
+  // 滚动到结果区域
+  document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+});
+
+// ============ 进度更新 ============
+function updateTestStatus(test, text) {
+  const el = document.getElementById('status-' + test);
+  if (el) {
+    el.textContent = text;
+    el.classList.remove('text-text-muted');
+    el.classList.add('text-military', 'font-medium');
+  }
+}
+
+function updateTotalProgress() {
+  const tests = ['balance', 'direction', 'distance', 'frequency', 'tolerance'];
+  let completed = 0;
+  tests.forEach(t => {
+    if (state.tests[t].completed) completed++;
+  });
+  const pct = Math.round((completed / tests.length) * 100);
+  document.getElementById('totalProgress').textContent = pct;
+  document.getElementById('totalProgressBar').style.width = pct + '%';
+}
+
+function updateGenerateButton() {
+  const btn = document.getElementById('generateBtn');
+  const allComplete = Object.values(state.tests).every(t => t.completed);
+  btn.disabled = !allComplete;
+}
+
+// ============ 结果生成 ============
+const generateBtn = document.getElementById('generateBtn');
+const resultSection = document.getElementById('resultSection');
+const resultLoading = document.getElementById('resultLoading');
+const resultContent = document.getElementById('resultContent');
+
+generateBtn.addEventListener('click', () => {
+  stopCurrentSound();
+  resultSection.classList.remove('hidden');
+  resultLoading.classList.remove('hidden');
+  resultContent.classList.add('hidden');
+  resultSection.scrollIntoView({ behavior: 'smooth' });
+
+  // 模拟计算
+  setTimeout(() => {
+    generateResult();
+    resultLoading.classList.add('hidden');
+    resultContent.classList.remove('hidden');
+    resultContent.classList.add('fade-in');
+  }, 2000);
+});
+
+function generateResult() {
+  const t = state.tests;
+  const device = state.device;
+
+  // 设备基础补偿
+  const deviceComp = {
+    'in-ear':   { low: -2, mid: 0, high: 2 },
+    'over-ear': { low: 0, mid: 1, high: 1 },
+    'office':   { low: 3, mid: 2, high: 4 },
+  };
+  const comp = deviceComp[device] || deviceComp['office'];
+
+  // 计算 EQ 参数
+  // 感知阈值越低（越负），说明越敏感，需要越少增益；反之需要提升
+  const lowEq = Math.max(-6, Math.min(6, (-t.frequency.low - 20) * 0.15 + comp.low));
+  const midEq = Math.max(-6, Math.min(6, (-t.frequency.mid - 20) * 0.15 + comp.mid));
+  const highEq = Math.max(-8, Math.min(8, (-t.frequency.high - 20) * 0.2 + comp.high));
+
+  // 脚步声频段（80-300Hz 主要是低频到中低频）
+  const footGain = Math.round((lowEq * 0.7 + midEq * 0.3 + 2) * 10) / 10;
+
+  // 声道平衡
+  const balanceVal = t.balance.balance;
+
+  // 压缩参数（根据耐受度）
+  const tolPct = t.tolerance.threshold;
+  let compThreshold, compRatio, compReduction;
+  if (tolPct < 40) {
+    compThreshold = -20; compRatio = '8:1'; compReduction = '~12 dB';
+  } else if (tolPct < 60) {
+    compThreshold = -16; compRatio = '6:1'; compReduction = '~9 dB';
+  } else if (tolPct < 80) {
+    compThreshold = -12; compRatio = '4:1'; compReduction = '~6 dB';
+  } else {
+    compThreshold = -8; compRatio = '2:1'; compReduction = '~3 dB';
+  }
+
+  // 渲染 EQ 柱状图
+  const eqBands = [
+    { label: '60Hz',  value: lowEq,  color: 'bg-danger' },
+    { label: '250Hz', value: Math.round(lowEq * 0.6 + midEq * 0.4), color: 'bg-orange-500' },
+    { label: '500Hz', value: midEq,  color: 'bg-military' },
+    { label: '1kHz',  value: Math.round(midEq * 0.7 + highEq * 0.3), color: 'bg-teal-500' },
+    { label: '2kHz',  value: highEq, color: 'bg-tech' },
+    { label: '4kHz',  value: Math.round(highEq * 0.9), color: 'bg-purple-500' },
+    { label: '8kHz',  value: Math.round(highEq * 0.7), color: 'bg-pink-500' },
+  ];
+
+  const eqBarsEl = document.getElementById('eqBars');
+  eqBarsEl.innerHTML = eqBands.map(b => `
+    <div class="eq-band">
+      <div class="text-xs text-text-muted">${b.value > 0 ? '+' : ''}${b.value}</div>
+      <div class="eq-bar-container">
+        <div class="eq-bar-fill ${b.value < 0 ? 'cut' : ''}" style="height: ${Math.abs(b.value) / 8 * 50 + 10}%;"></div>
+      </div>
+      <div class="text-xs text-text-muted">${b.label}</div>
+    </div>
+  `).join('');
+
+  // EQ 参数列表
+  const eqParamsEl = document.getElementById('eqParams');
+  eqParamsEl.innerHTML = `
+    <div class="flex justify-between"><span class="text-text-muted">低频 (60-250Hz)</span><span class="${lowEq >= 0 ? 'text-danger' : 'text-success'}">${lowEq >= 0 ? '+' : ''}${lowEq.toFixed(1)} dB</span></div>
+    <div class="flex justify-between"><span class="text-text-muted">中频 (250-2kHz)</span><span class="${midEq >= 0 ? 'text-military' : 'text-success'}">${midEq >= 0 ? '+' : ''}${midEq.toFixed(1)} dB</span></div>
+    <div class="flex justify-between"><span class="text-text-muted">高频 (2k-8kHz)</span><span class="${highEq >= 0 ? 'text-tech' : 'text-success'}">${highEq >= 0 ? '+' : ''}${highEq.toFixed(1)} dB</span></div>
+  `;
+
+  // 声道平衡结果
+  document.getElementById('resultBalance').textContent = balanceVal > 0 ? '+' + balanceVal : balanceVal;
+  document.getElementById('resultBalanceDesc').textContent =
+    balanceVal > 0 ? '右声道偏移 (需向左补偿)' :
+    balanceVal < 0 ? '左声道偏移 (需向右补偿)' :
+    '声道平衡良好';
+  const balanceBarPct = 50 + balanceVal; // -50 -> 0%, 0 -> 50%, +50 -> 100%
+  document.getElementById('resultBalanceBar').style.width = balanceBarPct + '%';
+
+  // 压缩参数
+  document.getElementById('compThreshold').textContent = compThreshold + ' dB';
+  document.getElementById('compRatio').textContent = compRatio;
+  document.getElementById('compReduction').textContent = compReduction;
+
+  // 脚步声增强
+  document.getElementById('footGain').textContent = (footGain > 0 ? '+' : '') + footGain.toFixed(1) + ' dB';
+  document.getElementById('footQ').textContent = (1.2 + Math.abs(footGain) * 0.1).toFixed(1);
+
+  // 个性化建议
+  const tips = [];
+
+  // 根据测试结果生成建议
+  if (Math.abs(balanceVal) > 10) {
+    tips.push({
+      icon: '🎚️',
+      title: '声道平衡偏移较大',
+      desc: `你的${balanceVal > 0 ? '右' : '左'}耳感知偏强，建议在系统或游戏中设置 ${balanceVal > 0 ? '左' : '右'}声道 +${Math.abs(balanceVal)}% 补偿`
+    });
+  } else {
+    tips.push({
+      icon: '✓',
+      title: '声道平衡良好',
+      desc: '你的左右耳听力平衡度优秀，无需额外补偿'
+    });
+  }
+
+  if (t.direction.score < 7) {
+    tips.push({
+      icon: '🎯',
+      title: '方位判断需加强',
+      desc: '建议提升中高频 2-3dB 以增强空间定位感，重点练习后方和侧后方识别'
+    });
+  } else {
+    tips.push({
+      icon: '🎯',
+      title: '方位判断优秀',
+      desc: '你的空间定位能力出色，保持当前高频设置即可'
+    });
+  }
+
+  if (t.distance.avgDeviation > 1.2) {
+    tips.push({
+      icon: '📏',
+      title: '距离感知待提升',
+      desc: '建议增强低频混响感，可尝试开启游戏内 3D 音效或 HRTF 模式'
+    });
+  }
+
+  if (tolPct < 50) {
+    tips.push({
+      icon: '🔇',
+      title: '枪声敏感度高',
+      desc: '建议开启游戏内动态范围压缩（夜间模式），并将总音量降低 10-15%'
+    });
+  } else if (tolPct > 80) {
+    tips.push({
+      icon: '⚠️',
+      title: '注意听力保护',
+      desc: '你的耐受阈值较高，长时间高音量游戏可能损伤听力，建议适当降低音量'
+    });
+  }
+
+  if (t.frequency.low < -30) {
+    tips.push({
+      icon: '👂',
+      title: '低频听力敏锐',
+      desc: '你对低频非常敏感，脚步声应该很清晰，适当降低低频可减少环境噪音干扰'
+    });
+  } else if (t.frequency.low > -10) {
+    tips.push({
+      icon: '👣',
+      title: '低频需增强',
+      desc: '建议提升低频 3-5dB 以增强脚步声辨识度，注意不要过量以免浑浊'
+    });
+  }
+
+  if (t.frequency.high < -30) {
+    tips.push({
+      icon: '⚡',
+      title: '高频听力出色',
+      desc: '你对高频细节非常敏感，这对定位非常有利，注意控制枪声音量保护听力'
+    });
+  }
+
+  // 设备相关建议
+  if (device === 'in-ear') {
+    tips.push({
+      icon: '💡',
+      title: '入耳式耳机优化',
+      desc: '建议选择合适的耳塞套以获得最佳密封性，这直接影响低频表现和隔音效果'
+    });
+  } else if (device === 'office') {
+    tips.push({
+      icon: '💡',
+      title: '普通耳机优化建议',
+      desc: '办公耳机音质有限，建议配合均衡器使用，重点提升高低频两端以增强定位感'
+    });
+  }
+
+  // 取前5条
+  const tipsList = document.getElementById('tipsList');
+  tipsList.innerHTML = tips.slice(0, 5).map(tip => `
+    <div class="bg-surface rounded-lg p-3 border border-border">
+      <div class="flex items-center gap-2 mb-1">
+        <span class="text-lg">${tip.icon}</span>
+        <span class="font-medium text-text text-sm">${tip.title}</span>
+      </div>
+      <p class="text-xs text-text-muted leading-relaxed">${tip.desc}</p>
+    </div>
+  `).join('');
+}
+
+// ============ 重新测试 ============
+document.getElementById('retestBtn').addEventListener('click', () => {
+  // 重置所有状态
+  Object.keys(state.tests).forEach(key => {
+    state.tests[key].completed = false;
+    const el = document.getElementById('status-' + key);
+    if (el) {
+      el.textContent = '未完成';
+      el.classList.add('text-text-muted');
+      el.classList.remove('text-military', 'font-medium');
+    }
+  });
+  updateTotalProgress();
+  updateGenerateButton();
+  resultSection.classList.add('hidden');
+  switchTab('balance');
+
+  // 重置方向测试
+  generateDirectionQuestions();
+  dirBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+  dirResult.classList.add('hidden');
+  dirPlayBtn.classList.remove('hidden');
+  dirFinishBtn.classList.add('hidden');
+  dirNextBtn.classList.add('hidden');
+
+  // 重置距离测试
+  generateDistanceQuestions();
+  distSubmitBtn.classList.remove('hidden');
+  distPlayBtn.classList.remove('hidden');
+  distFinishBtn.classList.add('hidden');
+  distNextBtn.classList.add('hidden');
+
+  // 重置耐受测试
+  tolStartBtn.classList.remove('hidden');
+  tolStopBtn.classList.add('hidden');
+  tolConfirmBtn.classList.add('hidden');
+  tolResult.classList.add('hidden');
+  tolVolume.textContent = '0';
+  tolCircle.style.strokeDashoffset = '263.89';
+  tolStatus.innerHTML = `
+    <div class="text-text-muted">点击开始测试，枪声将逐渐增大</div>
+    <div class="text-xs text-text-muted mt-1">感到不适时立即点击停止按钮</div>
+  `;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// ============ 复制参数 ============
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const t = state.tests;
+  const text = `【三角洲行动 听声辨位调试方案】
+设备类型: ${state.device === 'in-ear' ? '入耳式耳机' : state.device === 'over-ear' ? '头戴式电竞耳机' : '普通办公耳机'}
+声道平衡: ${t.balance.balance > 0 ? '右+' : '左+'}${Math.abs(t.balance.balance)}%
+方位正确率: ${t.direction.score}/10
+低频EQ: ${t.frequency.low}dB / 中频EQ: ${t.frequency.mid}dB / 高频EQ: ${t.frequency.high}dB
+枪声耐受: ${t.tolerance.threshold}%
+`;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copyBtn');
+    const original = btn.innerHTML;
+    btn.innerHTML = `
+      <span class="flex items-center gap-2">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+        </svg>
+        已复制！
+      </span>`;
+    setTimeout(() => { btn.innerHTML = original; }, 2000);
+  });
+});
+
+// ============ 初始化 ============
+updateTotalProgress();
+</script>
+
 </body>
 </html>
